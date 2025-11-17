@@ -1,29 +1,53 @@
-# Interview Prep AI (Local)
+# Interview Prep AI
 
-Local, offline-first interview preparation assistant using LangChain, LlamaIndex, MLflow, and a local LLM via Ollama.
+A local, AI-powered interview preparation assistant that helps you prepare for interviews by combining your CV, job descriptions, and past answers into a context-aware interview simulator. Built with LangChain, LlamaIndex, MLflow, and React.
+
+## Features
+
+- **📚 Research Mode**: RAG-powered chat assistant that answers questions about your documents (CV, job descriptions, notes)
+- **🎯 Mock Interview Mode**: AI conducts realistic interviews tailored to specific roles and companies, with sequential question generation
+- **📖 Learn Mode**: Generates personalized learning plans based on your documents and interview focus
+- **💾 Session Management**: Multiple sessions with persistent state, conversation history, and mock interview history
+- **🔒 Privacy-First**: All processing happens locally; no data sent to cloud services (unless you choose OpenAI/Azure OpenAI)
+- **🎨 Modern Web UI**: Beautiful React-based interface with dark/light mode support
 
 ## Requirements
 
-- Python 3.11
+- Python 3.8+
 - pip
-- [Ollama](https://ollama.com/) installed and running locally
+- Node.js and npm (for the frontend)
+- [Ollama](https://ollama.com/) installed and running locally (optional, for local LLM support)
 
 ## Setup
 
+### 1. Clone and Install Backend Dependencies
+
 ```bash
-cd "interview-prep-ai"
-python3.11 -m venv .venv
-source .venv/bin/activate
+cd interview-prep-ai
+python3 -m venv .venv  # or .env
+source .venv/bin/activate  # or source .env/bin/activate
 pip install -r requirements.txt
 ```
 
-## LLM Setup (Ollama)
+### 2. Install Frontend Dependencies
+
+```bash
+cd frontend
+npm install
+cd ..
+```
+
+### 3. LLM Setup
+
+The app supports multiple LLM providers:
+
+#### Option A: Ollama (Free, Local)
 
 1. Install Ollama from their website.
 2. Pull at least one model:
 
 ```bash
-# Local model (good for offline mode)
+# Local model (runs entirely on your machine)
 ollama pull llama3.1:8b
 
 # Optional: cloud-backed model (better quality, requires sign-in)
@@ -31,73 +55,98 @@ ollama signin
 ollama pull qwen3-coder:480b-cloud
 ```
 
-3. Make sure the Ollama service is running (usually `ollama serve` or by starting the app).
+3. Make sure the Ollama service is running (usually `ollama serve` or by starting the Ollama app).
+
+#### Option B: OpenAI API
+
+Add your OpenAI API key in the app settings (gear icon → Model Configuration). Supports all OpenAI models (default: `gpt-4o-mini`).
+
+#### Option C: Azure OpenAI
+
+Configure your Azure OpenAI endpoint, deployment, API version, and API key in the app settings.
 
 ## Data Layout
 
-- `data/cv.pdf` or `data/cv.txt`: your CV
+Place your documents in the `data/` directory:
+
+- `data/cv.pdf` or `data/cv.txt`: your CV/resume
 - `data/job_descriptions/`: job description `.pdf` or `.txt` files
-- `data/notes/`: any notes in `.pdf` or `.txt`
+- `data/notes/`: any notes in `.pdf` or `.txt` format
 
-## Running the CLI
+You can also upload documents directly through the web UI.
 
-```bash
-python -m src.cli
-```
+## Running the Application
 
-The CLI will:
-- Load your documents from `data/`
-- Build an in-memory index
-- Let you select between different modes
-- Log to MLflow when tracking is implemented
-
-Current scaffolded modes:
-- Mock Interview: ask a sequence of questions, store your answers, and do a stubbed end-of-session evaluation (logged to MLflow).
-- Research: RAG-style chat over your docs (currently simple text prompt with retrieved context).
-- Learn: placeholder study plan generator that will use the current session.
-
-## Running the API
-
-There is also a FastAPI backend that exposes the core functionality over HTTP:
+### Start the Backend API
 
 ```bash
 uvicorn src.api:app --reload
 ```
 
-This will start a server at `http://127.0.0.1:8000` which the frontend connects to.
+The API will start at `http://127.0.0.1:8000`.
 
-## Running the Frontend
+### Start the Frontend
 
-A React-based web UI is available in the `frontend/` directory:
+In a separate terminal:
 
 ```bash
 cd frontend
-npm install
 npm run dev
 ```
 
-This will start a development server at `http://localhost:3000` (default). Make sure the API is running on `http://127.0.0.1:8000` for the frontend to work.
+The frontend will start at `http://localhost:5173` (or the port shown in the terminal). Open this URL in your browser.
 
-## Offline mode
+### Using the CLI (Alternative)
 
-You can control whether the app prefers local or cloud-backed models:
-
-- By default (no env var), the app:
-  - Tries a cloud model via Ollama first (e.g. `qwen3-coder:480b-cloud`).
-  - Falls back to the local `llama3.1:8b` model if the cloud model is unavailable.
-  - Falls back to a dummy LLM with an explanatory message if Ollama is not reachable.
-
-- To force offline mode (local model only), set:
+You can also use the command-line interface:
 
 ```bash
-export OFFLINE_MODE=1
+python -m src.cli
 ```
 
-You can also toggle offline mode at runtime from the CLI main menu; the current setting is shown on startup.
+## Usage
+
+### Creating a Session
+
+1. Click "+ New Session" in the sidebar
+2. Optionally provide a name (otherwise it will auto-generate one)
+3. Select documents for this session from the Documents tab
+4. Choose your preferred LLM model in Settings (gear icon)
+
+### Research Mode
+
+Ask questions about your documents and get context-aware answers powered by RAG. The conversation history persists across sessions.
+
+### Mock Interview Mode
+
+1. Enter the target role and company (optional)
+2. Choose interview type: Behavioral, Technical, or Mixed
+3. Optionally provide an interview spec/focus
+4. Answer questions as they're generated
+5. Get evaluated on clarity, specificity, and STAR adherence
+6. View past interviews in the history
+
+### Learn Mode
+
+Generate a personalized learning plan:
+1. Specify the number of days
+2. Optionally provide a learning focus/spec
+3. The AI generates a structured plan based on your documents
+
+## Model Configuration
+
+Switch between models per session via the Settings dropdown:
+
+- **Ollama Cloud**: Uses cloud-backed Ollama models (requires `ollama signin`)
+- **Ollama Local**: Uses local Ollama models (no internet required)
+- **OpenAI API**: Uses OpenAI models via API key
+- **Azure OpenAI**: Uses Azure OpenAI with custom endpoint/deployment
+
+API keys are encrypted before being stored on disk.
 
 ## MLflow UI
 
-To explore logged runs:
+To explore logged runs and evaluation metrics:
 
 ```bash
 mlflow ui --backend-store-uri mlruns
@@ -105,25 +154,68 @@ mlflow ui --backend-store-uri mlruns
 
 Then open `http://127.0.0.1:5000` in your browser.
 
-## Using Aider with this project
+## Architecture
 
-1. Make sure you have git initialized in this repo:
+- **Backend**: FastAPI server handling session management, document processing, RAG queries, and LLM interactions
+- **Frontend**: React application with Vite for fast development
+- **RAG**: LlamaIndex for document indexing and retrieval
+- **LLM Integration**: LangChain for LLM abstraction (Ollama, OpenAI, Azure OpenAI)
+- **Tracking**: MLflow for logging interview sessions and evaluation metrics
+- **Storage**: Local JSON files for session persistence (encrypted API keys)
 
-```bash
-git init
-git add .
-git commit -m "Initial scaffold"
+## Development
+
+### Project Structure
+
+```
+interview-prep-ai/
+├── src/              # Backend Python code
+│   ├── api.py       # FastAPI endpoints
+│   ├── chain.py     # LLM and RAG chain logic
+│   ├── retriever.py # LlamaIndex index building
+│   ├── ingestion.py # Document loading
+│   ├── evaluator.py # Answer evaluation
+│   └── tracker.py   # MLflow logging
+├── frontend/         # React frontend
+│   └── src/
+│       ├── App.jsx  # Main app component
+│       └── components/
+└── data/            # User documents (gitignored)
 ```
 
-2. Run Aider from the project root (with your virtualenv activated):
+### Running Tests
 
 ```bash
-aider src/ingestion.py src/retriever.py
+pytest tests/
 ```
 
-You can add or remove files in the command depending on what you want to work on. Aider will use git to track changes so you can safely iterate on the code.
+## Privacy & Security
 
-## Notes
+- All API keys are encrypted before storage
+- Documents and session data are stored locally
+- No data is sent to cloud services unless you explicitly configure OpenAI/Azure OpenAI
+- The `.gitignore` file ensures personal data is never committed
 
-- RAG uses all documents loaded in the current session.
-- Everything is designed to run locally once dependencies and the Ollama model are installed.
+## Troubleshooting
+
+### "LLM client is not available"
+
+- Make sure Ollama is running: `ollama serve` or start the Ollama app
+- Verify the model is pulled: `ollama list`
+- Check that you've selected a model in Settings
+
+### Frontend can't connect to backend
+
+- Ensure the API is running on `http://127.0.0.1:8000`
+- Check that CORS is enabled (it should be by default)
+- Verify the Vite proxy configuration in `frontend/vite.config.js`
+
+### Documents not loading
+
+- Make sure files are in `data/` directory
+- Check file format (only `.pdf` and `.txt` supported)
+- Try uploading through the web UI instead
+
+## License
+
+This project is designed for personal use. See LICENSE file for details.
